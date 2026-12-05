@@ -1,0 +1,38 @@
+name: Algo no funciona
+description: La página dio un error, no conectó o mostró un resultado equivocado.
+labels: [error]
+body:
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+      description: Qué hiciste, qué esperabas y qué mostró la página.
+    validations:
+      required: true
+  - type: textarea
+    id: detalle
+    attributes:
+      label: Detalle técnico
+      description: Si la página mostró un error, abrí "Detalle técnico" y pegalo acá.
+      render: text
+  - type: input
+    id: celular-revisado
+    attributes:
+      label: Celular revisado (marca, modelo y versión de Android)
+      placeholder: Samsung Galaxy A35, Android 15
+    validations:
+      required: true
+  - type: input
+    id: desde
+    attributes:
+      label: Desde dónde lo revisaste (compu o celular, sistema y navegador)
+      placeholder: Samsung S24+ con Chrome / Mac con Chrome
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidad
+    attributes:
+      label: Privacidad
+      options:
+        - label: No pegué IMEI, números de serie, cuentas ni teléfonos.
+          required: true

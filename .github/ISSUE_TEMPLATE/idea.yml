@@ -1,0 +1,23 @@
+name: Idea o chequeo nuevo
+description: Proponé algo que la herramienta debería revisar o hacer mejor.
+labels: [mejora]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema tiene quien compra un celular
+      description: Por ejemplo, "los Motorola financiados vienen con un bloqueo que la página no detecta".
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Qué proponés
+      description: Qué debería revisar o mostrar la página. Si sabés cómo detectarlo (comando, propiedad, app), contalo.
+    validations:
+      required: true
+  - type: textarea
+    id: fuentes
+    attributes:
+      label: Fuentes o ejemplos
+      description: Enlaces, celulares donde lo viste, capturas (sin datos personales).
