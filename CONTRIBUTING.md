@@ -8,9 +8,24 @@
 - Un PR se puede unir solo si:
   - pasan las pruebas y la página se arma bien (control **build**);
   - la descripción está completa (control **descripcion**: las secciones *Qué cambia*, *Por qué*, *Qué toca* y *Cómo lo probé* tienen contenido);
-  - no tiene conversaciones de revisión sin resolver.
+  - no tiene conversaciones de revisión sin resolver;
+  - lo une un **colaborador** (ver abajo).
 - Los PR se unen con **squash**: cada PR queda como **un solo commit en `main`**, con el título y la descripción del PR. Así el historial se lee como una lista de cambios y cada uno se puede deshacer entero.
 - Cada cambio en `main` se publica solo en https://comprasegura.dev.ar.
+
+## Quién une los PR
+
+- **Colaboradores:** personas de confianza con permiso de escritura en el repositorio. Pueden unir PR, propios o de otros, sin esperar aprobación de nadie, siempre que pasen los controles. Antes de unir un PR ajeno, lo leen completo.
+- **Cualquier otra persona:** puede abrir PR desde su fork. Un colaborador lo revisa y lo une.
+- **Por qué no se une nada automáticamente:** la página ejecuta comandos en los celulares de quienes la usan. Los controles verifican pruebas y descripción, pero no detectan un cambio malicioso; por eso siempre lo une una persona de confianza.
+
+Al revisar un PR ajeno, prestá especial atención a:
+
+- comandos nuevos en `src/commands.js`: tienen que ser **solo de lectura**;
+- cualquier envío de datos fuera del navegador (`fetch`, imágenes o scripts de otros sitios): la herramienta no manda nada a ningún lado;
+- dependencias nuevas en `package.json`.
+
+Para sumarte como colaborador, participá con algunos PR y pedilo en un issue.
 
 ## Paso a paso
 
