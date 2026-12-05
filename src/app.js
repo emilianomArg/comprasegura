@@ -113,6 +113,8 @@ function showResults(report, demo) {
         ${f.action ? `<p class="action"><b>Qué hacer:</b> ${esc(f.action)}</p>` : ""}
       </div>
     </li>`).join("");
+  const tampered = report.findings.some((f) => f.level === "red" && ["root", "tool", "hidden", "bootloader", "rom"].includes(f.id));
+  $("#imei-warning").hidden = !tampered;
   $("#failed").hidden = !report.failed.length;
   $("#failed").textContent = report.failed.length ? `No se pudieron revisar: ${report.failed.join(", ")}.` : "";
   $("#results").hidden = false;

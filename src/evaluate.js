@@ -15,6 +15,7 @@ const SYSTEM_PREFIXES = [
 const TRUSTED_INSTALLERS = new Set([
   "com.android.vending", // Play Store
   "com.sec.android.app.samsungapps", // Galaxy Store
+  "com.samsung.android.app.omcagent", // Samsung: instala las apps de la región al configurar el equipo
   "com.xiaomi.market", "com.xiaomi.mipicks", "com.huawei.appmarket",
   "com.heytap.market", "com.oppo.market", "com.amazon.venezia",
   "com.motorola.ccc.ota", "com.google.android.feedback",
@@ -55,6 +56,25 @@ const STOCK_ADMINS = [
   "com.samsung.android.fmm/", // SmartThings Find (Samsung)
   "com.samsung.klmsagent/",
   "com.samsung.android.knox.",
+];
+
+// Procesos propios de las herramientas de root, y comandos comunes que pueden
+// aparecer un instante con contexto de root (por ejemplo, un `su -c` en curso).
+// Cualquier otro proceso con ese contexto es un programa agregado.
+const ROOT_DAEMONS = new Set([
+  "magiskd", "magisk", "magisk32", "magisk64", "magiskinit", "magiskpolicy",
+  "zygiskd", "zygiskd32", "zygiskd64", "ksud", "apd",
+]);
+const SHELL_UTILS = new Set([
+  "su", "sh", "toybox", "toolbox", "busybox", "timeout", "id", "grep", "head",
+  "tail", "cat", "ls", "find", "dd", "sleep", "ps",
+]);
+
+// Marcas que dejan herramientas comerciales de servicio técnico usadas para
+// cambiar el IMEI o quitar bloqueos. Ojo: Samsung tiene propiedades legítimas
+// con "chimera" en el nombre (gestor de memoria): solo cuentan estas.
+const SERVICE_TOOLS = [
+  { name: "Chimera", props: ["ro.chimera.ramdisk", "init.svc.chimerad"], procs: ["chimerad"] },
 ];
 
 // Usuarios especiales de Samsung que no son "otra persona".
@@ -193,17 +213,43 @@ export function evaluate(raw, now = new Date()) {
   const mounts = (raw.rootMounts || "").trim();
   const allPkgs = new Set((raw.allApps || "").split("\n").map((l) => l.replace(/^package:/, "").trim()).filter(Boolean));
   const rootApps = [...allPkgs].filter((pk) => ROOT_PACKAGES[pk]).map((pk) => ROOT_PACKAGES[pk]);
-  if (suPaths.length || mounts || rootApps.length) {
+  const rootProcs = (raw.rootProcs || "").split("\n")
+    .map((l) => l.trim().split(/\s+/))
+    .filter((c) => c.length >= 3 && c[0].startsWith("u:r:"))
+    .map((c) => c[c.length - 1]);
+  const suOpen = /uid=0\(root\)/.test(raw.suOpen || "");
+  if (suPaths.length || mounts || rootApps.length || rootProcs.some((n) => ROOT_DAEMONS.has(n)) || suOpen) {
     const what = [
       suPaths.length && `comando "su" en ${[...new Set(suPaths)].join(", ")}`,
       mounts && "rastros de Magisk/KernelSU en el sistema",
+      rootProcs.some((n) => ROOT_DAEMONS.has(n)) && `procesos de root en ejecución (${[...new Set(rootProcs)].filter((n) => ROOT_DAEMONS.has(n)).join(", ")})`,
       rootApps.length && `apps de root: ${rootApps.join(", ")}`,
     ].filter(Boolean).join("; ");
+    const open = suOpen
+      ? " Además, el root está abierto: por el cable se obtiene control total sin que el celular pida permiso."
+      : "";
     add("red", "root", "El celular está rooteado",
-      `Encontré: ${what}. Con root, cualquier app a la que se le dé permiso controla todo el equipo, y los bancos y billeteras suelen no funcionar.`,
+      `Encontré: ${what}. Con root, cualquier app a la que se le dé permiso controla todo el equipo, y los bancos y billeteras suelen no funcionar.${open}`,
       "Un celular rooteado no es seguro para uso diario. Si lo comprás, hay que reinstalarle el sistema oficial.");
   } else {
     add("green", "root", "No se encontraron señales de root", "No hay comando su ni apps de root conocidas.");
+  }
+
+  // ---------- Herramientas de servicio técnico y programas ocultos ----------
+  const tools = SERVICE_TOOLS.filter((t) =>
+    t.props.some((k) => p[k] !== undefined && p[k] !== "") || t.procs.some((n) => rootProcs.includes(n)));
+  if (tools.length) {
+    const names = tools.map((t) => t.name).join(", ");
+    add("red", "tool", `Lo modificaron con una herramienta de servicio técnico (${names})`,
+      `${names} es una herramienta comercial que usan algunos servicios técnicos para cambiar el IMEI, liberar la red o quitar bloqueos de Knox Guard y de empresas. En este celular quedó un programa suyo que se carga en cada arranque. El IMEI que muestra el celular y el estado de sus bloqueos pueden no ser los reales.`,
+      "No lo compres. Si ya lo tenés, no lo uses con cuentas ni datos importantes, y consultá en un service oficial antes de reinstalarlo: al volver al sistema original se puede bloquear.");
+  }
+  const toolProcs = new Set(tools.flatMap((t) => t.procs));
+  const hidden = [...new Set(rootProcs)].filter((n) => !ROOT_DAEMONS.has(n) && !SHELL_UTILS.has(n) && !toolProcs.has(n));
+  if (hidden.length) {
+    add("red", "hidden", "Hay programas ocultos con control total del celular",
+      `${hidden.join(", ")} corre(n) con permisos de root, cargado(s) por la herramienta de root y fuera del sistema oficial. Pueden ver y cambiar cualquier cosa del celular.`,
+      "No lo uses con cuentas ni datos reales. Solo una reinstalación oficial completa los elimina.");
   }
 
   // ---------- Samsung ----------
@@ -224,6 +270,12 @@ export function evaluate(raw, now = new Date()) {
       add("yellow", "kg", "Controlado por Knox Guard",
         "El equipo está registrado en un sistema de control remoto de Samsung, típico de celulares financiados en cuotas. Si se dejan de pagar, lo pueden bloquear.",
         "Pedile al vendedor el comprobante de que está pago o liberado.");
+    } else if (kg && /^checking$/i.test(kg) && (unlocked || suPaths.length > 0 || rootApps.length > 0)) {
+      // "Checking" solo, en un equipo sin modificar, no alcanza para alarmar:
+      // no está confirmado qué muestran los celulares nunca financiados.
+      add("red", "kg", "Knox Guard sin liberar en un equipo modificado",
+        `Knox Guard (el bloqueo remoto de Samsung que usan financieras y compañías) figura "${kg}": el celular no confirmó que está liberado. Con el sistema modificado, suele significar que el bloqueo se salteó: si se le reinstala el sistema oficial, se puede bloquear.`,
+        "Pedile al vendedor el comprobante de que el equipo está pago o liberado. Sin eso, no lo compres.");
     }
   }
   if (p["sys.oem_unlock_allowed"] === "1") {
