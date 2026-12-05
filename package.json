@@ -1,0 +1,20 @@
+{
+  "name": "comprasegura",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Revisá un celular Android usado antes de comprarlo, desde el navegador.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --minify --target=chrome110 --outfile=public/app.js",
+    "test": "node --test test/",
+    "start": "npm run build && npx --yes serve public"
+  },
+  "devDependencies": {
+    "@yume-chan/adb": "^2.6.4",
+    "@yume-chan/adb-credential-web": "^2.1.0",
+    "@yume-chan/adb-daemon-webusb": "^2.3.2",
+    "@yume-chan/stream-extra": "^2.6.1",
+    "esbuild": "^0.28.2"
+  }
+}

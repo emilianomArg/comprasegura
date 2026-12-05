@@ -1,0 +1,5 @@
+node_modules/
+public/app.js
+.wrangler/
+wrangler.jsonc
+.DS_Store

@@ -1,0 +1,54 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { evaluate, parseProps, maskEmail } from "../src/evaluate.js";
+
+const a35 = JSON.parse(readFileSync(new URL("./fixtures/a35-rooteado.json", import.meta.url)));
+const NOW = new Date("2026-12-04T17:40:00-03:00");
+const ids = (r, level) => r.findings.filter((f) => f.level === level).map((f) => f.id).sort();
+
+test("A35 rooteado: veredicto rojo con los hallazgos esperados", () => {
+  const r = evaluate(a35, NOW);
+  assert.equal(r.verdict, "red");
+  assert.deepEqual(ids(r, "red"), ["bootloader", "patch", "pattern", "root"]);
+  assert.deepEqual(ids(r, "yellow"), ["knox"]);
+  assert.ok(ids(r, "green").includes("accounts"));
+  assert.ok(ids(r, "green").includes("sideload"), "el stub preinstalado de Facebook no cuenta como fuera de tienda");
+  assert.equal(r.device.model, "SM-A356E");
+  assert.match(r.findings.find((f) => f.id === "battery").detail, /383 ciclos/);
+});
+
+test("Equipo limpio: verde", () => {
+  const clean = {
+    ...a35,
+    props: "[ro.product.brand]: [samsung]\n[ro.product.model]: [SM-A356E]\n[ro.build.version.security_patch]: [2026-11-01]\n[ro.build.type]: [user]\n[ro.build.tags]: [release-keys]\n[ro.boot.flash.locked]: [1]\n[ro.boot.verifiedbootstate]: [green]\n[ro.boot.warranty_bit]: [0]",
+    su: "", bootHistory: "", settingsInstall: "",
+    thirdPartyApps: "package:/data/app/~~ab==/com.whatsapp-cd==/base.apk=com.whatsapp  installer=com.android.vending\n",
+  };
+  const r = evaluate(clean, NOW);
+  assert.equal(r.verdict, "green", JSON.stringify(r.findings.filter((f) => f.level !== "green"), null, 1));
+});
+
+test("Cuenta ajena, admin raro, accesibilidad, proxy y app fuera de tienda", () => {
+  const r = evaluate({
+    ...a35,
+    accounts: "  Accounts: 1\n    Account {name=juanperez@gmail.com, type=com.google}\n",
+    devicePolicy: a35.devicePolicy + "    com.espia.app/.Admin:\n",
+    accessibility: "com.espia.app/com.espia.app.Svc\n",
+    httpProxy: "10.0.0.5:8080\n",
+    thirdPartyApps: "package:/data/app/~~x==/com.espia.app-y==/base.apk=com.espia.app  installer=com.google.android.packageinstaller\n",
+  }, NOW);
+  const red = ids(r, "red");
+  for (const id of ["accounts", "a11y", "proxy"]) assert.ok(red.includes(id), id);
+  assert.ok(ids(r, "yellow").includes("admins"));
+  assert.ok(ids(r, "yellow").includes("sideload"));
+  assert.match(r.findings.find((f) => f.id === "accounts").detail, /ju\*\*\*@gmail\.com/);
+  assert.doesNotMatch(JSON.stringify(r), /juanperez/);
+});
+
+test("parseProps soporta valores de varias líneas", () => {
+  const p = parseProps(a35.props);
+  assert.match(p["persist.sys.boot.reason.history"], /factory_reset/);
+  assert.equal(p["ro.product.model"], "SM-A356E");
+  assert.equal(maskEmail("a@b.com"), "a***@b.com");
+});

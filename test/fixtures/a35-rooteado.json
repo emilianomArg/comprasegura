@@ -1,0 +1,19 @@
+{
+  "props": "[ro.product.brand]: [samsung]\n[ro.product.manufacturer]: [samsung]\n[ro.product.model]: [SM-A356E]\n[ro.build.version.release]: [15]\n[ro.build.display.id]: [AP3A.240905.015.A2.A356EXXS5BYF1]\n[ro.build.version.security_patch]: [2025-06-01]\n[ro.build.type]: [user]\n[ro.build.tags]: [release-keys]\n[ro.debuggable]: [0]\n[ro.boot.flash.locked]: [0]\n[ro.boot.vbmeta.device_state]: [unlocked]\n[ro.boot.verifiedbootstate]: [orange]\n[ro.boot.warranty_bit]: [1]\n[knox.kg.state]: [Checking]\n[sys.oem_unlock_allowed]: [0]\n[ro.csc.country_code]: [Argentina]\n[ro.csc.sales_code]: [UFN]\n[gsm.sim.state]: [ABSENT]\n[persist.sys.boot.reason.history]: [shutdown,userrequested,1796401133\nreboot,factory_reset,1796221790\nreboot,1796221759]",
+  "bootHistory": "shutdown,userrequested\nshutdown,userrequested,1796401133\nreboot,factory_reset,1796221790\nreboot,1796221759\n",
+  "deviceTime": "1796416702\n",
+  "su": "/system_ext/bin/su\n/system_ext/bin/su\n",
+  "rootMounts": "",
+  "thirdPartyApps": "package:/data/app/Facebook_stub_preload/Facebook_stub_preload.apk=com.facebook.katana  installer=null\n",
+  "allApps": "package:com.facebook.katana\npackage:com.samsung.android.kgclient\npackage:com.sec.android.app.volumemonitorprovider\n",
+  "accounts": "User UserInfo{0:Propietario:4c13}:\n  Accounts: 0\n",
+  "devicePolicy": "  Enabled Device Admins (User 0, provisioningState: 0):\n    com.samsung.android.kgclient/.agent.KGDeviceAdminReceiver:\n      testOnlyAdmin=false\n    mPasswordOwner=-1\n  Device Owner Type: -1\n",
+  "users": "Users:\n\tUserInfo{0:Propietario:4c13} running\n",
+  "accessibility": "null\n",
+  "notificationListeners": "com.google.android.projection.gearhead/com.google.android.gearhead.notifications.SharedNotificationListenerManager$ListenerService:com.samsung.android.smartsuggestions/com.x.Svc:com.sec.android.app.launcher/com.android.launcher3.notification.NotificationListener\n",
+  "httpProxy": "null\n",
+  "alwaysOnVpn": "null\n",
+  "battery": "Current Battery Service state:\n  health: 2\n  level: 100\n  mSavedBatteryAsoc: [100]\n  mSavedBatteryUsage: [38301]\n",
+  "settingsInstall": "    firstInstallTime=2026-12-02 11:29:22\n    lastUpdateTime=2026-12-02 11:29:22\n",
+  "storage": "/dev/block/dm-55 235536192 2516582 233019610   2% /data\n"
+}

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compra Segura · Revisá un celular usado</title>
+<meta name="description" content="Revisá un celular Android usado antes de comprarlo: root, bloqueos, cuentas, apps espía, batería y seguridad. Todo se analiza en tu navegador.">
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --text: #1d1d1b; --muted: #5f5d57; --line: #e3e1da;
+    --accent: #1f5eff; --accent-text: #ffffff;
+    --red: #c62828; --red-bg: #fdecea; --yellow: #a15c00; --yellow-bg: #fff4dc;
+    --green: #1e7a3c; --green-bg: #e6f4ea; --info: #3d5a80; --info-bg: #e8eef7;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141413; --surface: #1f1e1c; --text: #f1efe8; --muted: #a8a59c; --line: #34322e;
+      --accent: #6b93ff; --accent-text: #0d0d0c;
+      --red: #ff8a80; --red-bg: #3a1d1b; --yellow: #ffc560; --yellow-bg: #3a2c12;
+      --green: #7fd49b; --green-bg: #17301f; --info: #9db8e0; --info-bg: #1c2636;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  header h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); line-height: 1.15; margin: 0 0 8px; letter-spacing: -0.02em; }
+  header p { color: var(--muted); margin: 0; font-size: 1.05rem; }
+  .privacy { display: inline-flex; gap: 8px; align-items: center; margin-top: 14px; font-size: .9rem; color: var(--green); background: var(--green-bg); padding: 6px 12px; border-radius: 999px; }
+  section.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; margin-top: 20px; }
+  .step-title { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; font-size: 1.2rem; }
+  .step-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-size: .95rem; font-weight: 700; }
+  ol.howto { margin: 0; padding-left: 22px; }
+  ol.howto li { margin: 6px 0; }
+  .path { font-weight: 600; }
+  details.tip { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); }
+  details.tip summary { cursor: pointer; color: var(--text); font-weight: 600; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  button { font: inherit; border-radius: 10px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 650; font-size: 1.05rem; padding: 14px 26px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 12px 6px; text-decoration: underline; }
+  .status { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--info-bg); color: var(--text); }
+  .status-action { background: var(--yellow-bg); font-size: 1.05rem; }
+  .status-error { background: var(--red-bg); }
+  .status code { display: block; margin-top: 6px; font-size: .85rem; white-space: pre-wrap; word-break: break-word; }
+  .progress { margin-top: 14px; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .verdict { display: flex; gap: 20px; align-items: center; border-radius: var(--radius); padding: 22px; margin-top: 28px; }
+  .verdict h2 { margin: 0 0 4px; font-size: 1.45rem; line-height: 1.2; }
+  .verdict p { margin: 4px 0 0; }
+  .verdict .counts { color: var(--muted); font-size: .92rem; }
+  .verdict-red { background: var(--red-bg); } .verdict-red h2 { color: var(--red); }
+  .verdict-yellow { background: var(--yellow-bg); } .verdict-yellow h2 { color: var(--yellow); }
+  .verdict-green { background: var(--green-bg); } .verdict-green h2 { color: var(--green); }
+  .verdict-light { flex: none; display: grid; gap: 6px; padding: 8px; background: #1d1d1b; border-radius: 14px; }
+  .verdict-light i { width: 22px; height: 22px; border-radius: 50%; background: #3a3a37; }
+  .verdict-red .verdict-light i:nth-child(1) { background: #ff4d4d; box-shadow: 0 0 12px #ff4d4d; }
+  .verdict-yellow .verdict-light i:nth-child(2) { background: #ffbf2e; box-shadow: 0 0 12px #ffbf2e; }
+  .verdict-green .verdict-light i:nth-child(3) { background: #3ccf6a; box-shadow: 0 0 12px #3ccf6a; }
+  .demo-tag { display: inline-block; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px !important; }
+  dl.device { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 20px; margin: 0; }
+  dl.device dt { font-size: .82rem; color: var(--muted); }
+  dl.device dd { margin: 0; font-weight: 600; word-break: break-word; }
+  ul.findings { list-style: none; margin: 0; padding: 0; }
+  .finding { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .finding:first-child { border-top: 0; padding-top: 0; }
+  .finding h3 { margin: 0 0 2px; font-size: 1.05rem; }
+  .finding p { margin: 4px 0 0; color: var(--muted); }
+  .finding .action { color: var(--text); }
+  .badge { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .9rem; margin-top: 1px; }
+  .finding-red .badge { background: var(--red-bg); color: var(--red); }
+  .finding-yellow .badge { background: var(--yellow-bg); color: var(--yellow); }
+  .finding-green .badge { background: var(--green-bg); color: var(--green); }
+  .finding-info .badge { background: var(--info-bg); color: var(--info); }
+  .finding-red h3 { color: var(--red); }
+  .note { color: var(--muted); font-size: .92rem; }
+  .imei a { color: var(--accent); font-weight: 600; }
+  footer { margin-top: 32px; color: var(--muted); font-size: .88rem; }
+  footer a { color: var(--accent); }
+  footer ul { padding-left: 20px; }
+  @media (max-width: 520px) {
+    section.card { padding: 18px 16px; }
+    .verdict { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .verdict-light { grid-auto-flow: column; }
+    button.primary { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>¿Ese celular usado es seguro?</h1>
+    <p>Conectalo por cable y en un minuto te decimos si está modificado, bloqueado, con cuentas ajenas o con apps espía.</p>
+    <span class="privacy">🔒 Todo se analiza en tu navegador. No se envía ningún dato.</span>
+  </header>
+
+  <section class="card">
+    <h2 class="step-title"><span class="step-num">1</span>Prepará el celular a revisar</h2>
+    <ol class="howto">
+      <li>Abrí <span class="path">Ajustes › Acerca del teléfono</span> (en Samsung: <span class="path">› Información de software</span>) y tocá <b>7 veces «Número de compilación»</b> hasta que diga que sos desarrollador.</li>
+      <li>Entrá a <span class="path">Ajustes › Opciones de desarrollador</span> y activá <b>«Depuración USB»</b>.</li>
+      <li><b>Solo Samsung:</b> en <span class="path">Ajustes › Seguridad y privacidad › Bloqueador automático</span>, desactivalo (si no, bloquea la conexión).</li>
+      <li>Conectalo con un <b>cable de datos</b> (no uno que solo carga) con la <b>pantalla desbloqueada</b>, y dejala así hasta que termine. Si se bloquea, el aviso para autorizar puede no aparecer.</li>
+    </ol>
+    <details class="tip">
+      <summary>¿Lo vas a revisar desde otro celular?</summary>
+      <p>Funciona desde un Android con Chrome. Necesitás un cable USB‑C a USB‑C (o un adaptador OTG). Abrí esta página en el celular <b>que revisa</b> y conectá el otro.</p>
+      <p>Entre dos celulares, cualquiera de los dos puede quedar "a cargo" del cable, y tiene que ser el que revisa. La señal es que, al enchufar, <b>el celular que revisa muestra «Abrir con»</b>: cerralo y tocá «Conectar y analizar». Si el cartel sale en el otro celular o no sale en ninguno, desenchufá y volvé a enchufar (o dá vuelta el cable) hasta que salga en el que revisa.</p>
+      <p><b>No toques las opciones de USB de las notificaciones</b> mientras están conectados: en muchos celulares eso corta la conexión y la rearma al revés.</p>
+    </details>
+    <details class="tip">
+      <summary>¿No aparece «Opciones de desarrollador» o no podés llegar a Ajustes?</summary>
+      <p>Si al prenderlo pide la cuenta de Google o Samsung de otra persona, el celular está bloqueado por su dueño anterior y no se puede revisar. <b>No lo compres</b> hasta que el vendedor lo desbloquee delante tuyo.</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2 class="step-title"><span class="step-num">2</span>Conectá y analizá</h2>
+    <div class="buttons">
+      <button id="analyze" class="primary">Conectar y analizar</button>
+      <button id="demo" class="link">Ver un ejemplo</button>
+    </div>
+    <div id="progress" class="progress" hidden><span></span></div>
+    <div id="status" class="status" hidden></div>
+  </section>
+
+  <div id="results" hidden>
+    <div id="verdict" class="verdict"></div>
+
+    <section class="card">
+      <h2 class="step-title">El equipo</h2>
+      <dl id="device" class="device"></dl>
+    </section>
+
+    <section class="card">
+      <h2 class="step-title">Qué encontramos</h2>
+      <ul id="findings" class="findings"></ul>
+      <p id="failed" class="note" hidden></p>
+    </section>
+
+    <section class="card imei">
+      <h2 class="step-title">Falta un paso: el IMEI</h2>
+      <p>El IMEI es el número de identidad del celular. Esta página no lo puede leer, así que revisalo a mano:</p>
+      <ol class="howto">
+        <li>Marcá <b>*#06#</b> en el teléfono y anotá el IMEI.</li>
+        <li>Comparalo con el de la <b>caja</b> y el de la <b>bandeja del chip</b> o la etiqueta. Si no coinciden, pudo haber sido alterado.</li>
+        <li>Consultá si tiene denuncia en <a href="https://www.enacom.gob.ar/imei" target="_blank" rel="noopener">la página de ENACOM</a> (Argentina).</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2 class="step-title">Al terminar</h2>
+      <p>Volvé a dejar el celular seguro: desactivá <b>Depuración USB</b> y, en Samsung, volvé a activar el <b>Bloqueador automático</b>.</p>
+      <div class="buttons">
+        <button id="copy">Copiar informe</button>
+        <button id="again">Analizar otro celular</button>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p><b>Qué no puede saber esta página:</b></p>
+    <ul>
+      <li>Si el celular es robado. Detecta señales típicas, pero solo la denuncia del IMEI lo confirma.</li>
+      <li>Fallas de hardware (pantalla, cámara, parlantes): probalas a mano.</li>
+      <li>Apps espía muy sofisticadas o sistemas modificados a propósito para engañar al análisis.</li>
+    </ul>
+    <p>Funciona con Android en Chrome o Edge. No sirve para iPhone.</p>
+    <p>Es <b>código abierto</b>: <a href="https://github.com/emilianomArg/comprasegura" target="_blank" rel="noopener">github.com/emilianomArg/comprasegura</a>. Si encontrás un error o querés sumar un chequeo, abrí un issue o mandá tu mejora.</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
