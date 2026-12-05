@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/app.js --bundle --format=esm --minify --target=chrome110 --outfile=public/app.js",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.mjs\"",
     "start": "npm run build && npx --yes serve public"
   },
   "devDependencies": {
