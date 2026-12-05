@@ -26,8 +26,11 @@ Todo se analiza **en tu navegador**: no hay servidor y no se envía ningún dato
 | Chequeo | Cómo |
 |---|---|
 | Bootloader desbloqueado / sistema modificado | `ro.boot.flash.locked`, estado de arranque verificado |
-| Root (Magisk, KernelSU, APatch) | binarios `su`, montajes, apps de root |
-| Knox y Knox Guard (bloqueo de financiación o robo) | `warranty_bit`, `knox.kg.state`, admin de Knox Guard |
+| Root (Magisk, KernelSU, APatch) | binarios `su`, montajes, apps de root, procesos con contexto de root |
+| Root abierto por cable | `su -c id` (solo informa si se entrega sin pedir permiso) |
+| Herramientas de servicio técnico (Chimera) | propiedades y servicios que dejan en el arranque |
+| Programas ocultos con control total | procesos de root que no son de la herramienta de root |
+| Knox y Knox Guard (bloqueo de financiación o robo) | `warranty_bit`, `knox.kg.state` (incluye «Checking» en un equipo modificado), admin de Knox Guard |
 | Reseteo reciente combinado con root | historial de arranque, fecha de instalación de Ajustes |
 | Cuentas ajenas, dueño del equipo, perfiles de trabajo | `dumpsys account`, `device_policy`, usuarios |
 | Apps con control del celular | administradores, servicios de accesibilidad, lectores de notificaciones |
@@ -37,6 +40,8 @@ Todo se analiza **en tu navegador**: no hay servidor y no se envía ningún dato
 | Batería | salud y ciclos (cuando el fabricante los informa) |
 
 Solo ejecuta comandos de **lectura** (`getprop`, `dumpsys`, `pm list`, `settings get`, etc.). No instala nada ni cambia ningún ajuste del celular.
+
+**IMEI:** la página sugiere comparar en imei.info marca, modelo y color con el equipo. Si el sistema está modificado, avisa que el IMEI de `*#06#` puede no ser el de la placa: Samsung puede confirmar número de serie y modelo, pero no siempre el IMEI.
 
 **Lo que no puede saber:** si el celular es robado (solo lo confirma la denuncia del IMEI; en Argentina, [ENACOM](https://www.enacom.gob.ar/imei)), fallas de hardware, ni apps espía hechas para esconderse del análisis.
 

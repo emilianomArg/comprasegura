@@ -10,7 +10,7 @@ const ids = (r, level) => r.findings.filter((f) => f.level === level).map((f) =>
 test("A35 rooteado: veredicto rojo con los hallazgos esperados", () => {
   const r = evaluate(a35, NOW);
   assert.equal(r.verdict, "red");
-  assert.deepEqual(ids(r, "red"), ["bootloader", "patch", "pattern", "root"]);
+  assert.deepEqual(ids(r, "red"), ["bootloader", "kg", "patch", "pattern", "root"]);
   assert.deepEqual(ids(r, "yellow"), ["knox"]);
   assert.ok(ids(r, "green").includes("accounts"));
   assert.ok(ids(r, "green").includes("sideload"), "el stub preinstalado de Facebook no cuenta como fuera de tienda");
@@ -44,6 +44,32 @@ test("Cuenta ajena, admin raro, accesibilidad, proxy y app fuera de tienda", () 
   assert.ok(ids(r, "yellow").includes("sideload"));
   assert.match(r.findings.find((f) => f.id === "accounts").detail, /ju\*\*\*@gmail\.com/);
   assert.doesNotMatch(JSON.stringify(r), /juanperez/);
+});
+
+test("Herramienta de servicio técnico (Chimera), programa oculto y root abierto", () => {
+  const r = evaluate({
+    ...a35,
+    props: a35.props + "\n[ro.chimera.ramdisk]: [true]\n[init.svc.chimerad]: [running]",
+    rootProcs: "u:r:magisk:s0                  root         magiskd\nu:r:magisk:s0                  root         chimerad\nu:r:magisk:s0                  root         sh\nu:r:magisk:s0                  root         netspy\n",
+    suOpen: "uid=0(root) gid=0(root) groups=0(root) context=u:r:magisk:s0\n",
+  }, NOW);
+  const red = ids(r, "red");
+  for (const id of ["tool", "hidden", "root", "kg"]) assert.ok(red.includes(id), id);
+  assert.match(r.findings.find((f) => f.id === "tool").title, /Chimera/);
+  const hidden = r.findings.find((f) => f.id === "hidden").detail;
+  assert.match(hidden, /netspy/);
+  assert.doesNotMatch(hidden, /chimerad|magiskd|\bsh\b/, "chimerad ya está en 'tool'; magiskd y sh son de la herramienta de root");
+  assert.match(r.findings.find((f) => f.id === "root").detail, /root está abierto/);
+});
+
+test("Propiedades legítimas de Samsung con 'chimera' no disparan alarmas", () => {
+  const clean = {
+    ...a35,
+    props: "[ro.product.brand]: [samsung]\n[ro.boot.flash.locked]: [1]\n[ro.boot.verifiedbootstate]: [green]\n[debug.chimera]: [0000]\n[persist.config.chimera.enable]: [true]\n[ro.slmk.chimera_strategy_8gb]: [2150,24,10,2550]\n[knox.kg.state]: [Checking]",
+    su: "", rootProcs: "", suOpen: "", bootHistory: "", settingsInstall: "",
+  };
+  const r = evaluate(clean, NOW);
+  for (const id of ["tool", "hidden", "kg", "root"]) assert.ok(!ids(r, "red").includes(id), id);
 });
 
 test("parseProps soporta valores de varias líneas", () => {

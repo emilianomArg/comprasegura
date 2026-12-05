@@ -1,6 +1,8 @@
-// Comandos que se ejecutan en el celular (sin root, como usuario "shell").
+// Comandos que se ejecutan en el celular (como usuario "shell").
 // Cada clave produce un texto crudo que luego interpreta evaluate.js.
 // Todos son de solo lectura: no modifican nada en el equipo.
+// El único uso de "su" es `su -c id`, que solo informa si el root se entrega
+// sin pedir permiso; no ejecuta nada más con root.
 
 const SU_PATHS = [
   "/system/bin/su", "/system/xbin/su", "/sbin/su", "/system_ext/bin/su",
@@ -14,6 +16,10 @@ export const COMMANDS = {
   deviceTime: "date +%s",
   su: `for p in ${SU_PATHS.join(" ")}; do [ -e $p ] && echo $p; done; which su 2>/dev/null; true`,
   rootMounts: "grep -iE 'magisk|kernelsu|ksu|apatch' /proc/mounts 2>/dev/null | head -5; true",
+  // Procesos que corren con el contexto de seguridad de una herramienta de root.
+  rootProcs: "ps -A -o LABEL,USER,NAME 2>/dev/null | grep -E '^u:r:(magisk|su|ksu|apatch):' ; true",
+  // ¿El root se entrega por cable sin pedir permiso? Solo ejecuta `id`.
+  suOpen: "command -v su >/dev/null 2>&1 && timeout 5 su -c id </dev/null 2>/dev/null; true",
   thirdPartyApps: "pm list packages -3 -f -i",
   allApps: "pm list packages",
   accounts: "dumpsys account",
