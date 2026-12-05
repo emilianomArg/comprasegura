@@ -77,7 +77,7 @@ Las mejoras más útiles:
 - **Datos de celulares reales** para las pruebas (`test/fixtures/`). Antes de subirlos, borrá cualquier dato personal: números de serie, IMEI, cuentas.
 - **Errores de conexión** con modelos o navegadores puntuales: abrí un issue con el «Detalle técnico» que muestra la página.
 
-Abrí un issue para proponer algo, o mandá un pull request.
+Todo cambio entra por **pull request** con la plantilla completa; nadie sube directo a `main`. Cada PR queda como un solo commit y se puede deshacer con el botón **Revert**. Los detalles están en la [guía para colaborar](CONTRIBUTING.md).
 
 ## Licencia
 
