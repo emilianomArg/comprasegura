@@ -6,7 +6,11 @@
 
 Conectás el celular por cable a una compu o a otro Android con Chrome. En un minuto la página te dice si está modificado (root, bootloader abierto), bloqueado por su dueño anterior, con cuentas ajenas, con apps que permiten espiarlo o controlarlo, con la batería gastada o sin actualizaciones de seguridad.
 
-Todo se analiza **en tu navegador**: no hay servidor y no se envía ningún dato.
+Todo se analiza **en tu navegador**: no hay servidor y los datos del celular revisado no se envían a ningún lado.
+
+### Estadísticas anónimas
+
+Para saber cuánta gente usa la herramienta y dónde se traba, la página cuenta visitas y pasos con [GoatCounter](https://www.goatcounter.com), sin cookies y sin guardar la IP. Se registra: de qué sitio llegó la persona, navegador, sistema, tamaño de pantalla, país aproximado y eventos de una lista fija (tocó conectar, autorizó, terminó el análisis, tipo de error). **Nunca** se envía el modelo, el resultado ni ningún dato del celular revisado. El código está en [`src/analytics.js`](src/analytics.js) y solo cuenta en https://comprasegura.dev.ar, no al probar en local.
 
 ## Cómo se usa
 
@@ -55,6 +59,7 @@ src/
   commands.js   comandos de solo lectura que se ejecutan en el celular
   evaluate.js   reglas: convierte las respuestas en hallazgos (rojo / amarillo / verde)
   app.js        interfaz
+  analytics.js  estadísticas anónimas (visitas, pasos y errores; nada del celular)
 public/
   index.html    la página (el script se arma en public/app.js)
 test/
