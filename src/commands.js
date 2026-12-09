@@ -15,7 +15,8 @@ export const COMMANDS = {
   bootHistory: "getprop persist.sys.boot.reason.history",
   deviceTime: "date +%s",
   su: `for p in ${SU_PATHS.join(" ")}; do [ -e $p ] && echo $p; done; which su 2>/dev/null; true`,
-  rootMounts: "grep -iE 'magisk|kernelsu|ksu|apatch' /proc/mounts 2>/dev/null | head -5; true",
+  // Palabra completa: "ksu" aparece dentro de la opción "journal_checksum" de ext4.
+  rootMounts: "grep -iE '(^|[^a-z0-9])(magisk|kernelsu|ksu|apatch)([^a-z0-9]|$)' /proc/mounts 2>/dev/null | head -5; true",
   // Procesos que corren con el contexto de seguridad de una herramienta de root.
   rootProcs: "ps -A -o LABEL,USER,NAME 2>/dev/null | grep -E '^u:r:(magisk|su|ksu|apatch):' ; true",
   // ¿El root se entrega por cable sin pedir permiso? Solo ejecuta `id`.
