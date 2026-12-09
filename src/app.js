@@ -91,6 +91,23 @@ function deviceRows(d) {
   return rows.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
 }
 
+// Barra de batería de 60% a 100%: zona "conviene cambiarla" (debajo de 80),
+// franja de lo normal para su edad y la marca del valor actual.
+function meterHtml(m) {
+  const MIN = 60, MAX = 100;
+  const pos = (v) => `${((Math.min(Math.max(v, MIN), MAX) - MIN) / (MAX - MIN)) * 100}%`;
+  return `
+    <div class="meter" role="img" aria-label="Capacidad ${m.value}%${m.expected != null ? `; lo normal para su edad es ${m.expected}% o más` : ""}; debajo de ${m.replaceBelow}% conviene cambiarla">
+      <div class="meter-track">
+        <div class="meter-replace" style="width:${pos(m.replaceBelow)}"></div>
+        ${m.expected != null ? `<div class="meter-normal" style="left:${pos(m.expected)};right:0"></div>` : ""}
+        <div class="meter-mark" style="left:${pos(m.value)}"><span>${m.value}%</span></div>
+      </div>
+      <div class="meter-scale"><span>${MIN}%</span><span>${m.replaceBelow}%: cambiarla</span><span>100% nueva</span></div>
+      <div class="meter-legend">${m.expected != null ? '<span><i class="sw-normal"></i>Normal para su edad</span>' : ""}<span><i class="sw-replace"></i>Conviene cambiarla</span></div>
+    </div>`;
+}
+
 function showResults(report, demo) {
   lastReport = report;
   const v = VERDICT[report.verdict];
@@ -110,6 +127,7 @@ function showResults(report, demo) {
       <div>
         <h3>${esc(f.title)}</h3>
         <p>${esc(f.detail)}</p>
+        ${f.meter ? meterHtml(f.meter) : ""}
         ${f.action ? `<p class="action"><b>Qué hacer:</b> ${esc(f.action)}</p>` : ""}
       </div>
     </li>`).join("");
