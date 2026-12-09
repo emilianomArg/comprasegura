@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { evaluate, parseProps, maskEmail } from "../src/evaluate.js";
 
 const a35 = JSON.parse(readFileSync(new URL("./fixtures/a35-rooteado.json", import.meta.url)));
+const a35Original = JSON.parse(readFileSync(new URL("./fixtures/a35-original.json", import.meta.url)));
 const NOW = new Date("2026-12-04T17:40:00-03:00");
 const ids = (r, level) => r.findings.filter((f) => f.level === level).map((f) => f.id).sort();
 
@@ -77,4 +78,20 @@ test("parseProps soporta valores de varias líneas", () => {
   assert.match(p["persist.sys.boot.reason.history"], /factory_reset/);
   assert.equal(p["ro.product.model"], "SM-A356E");
   assert.equal(maskEmail("a@b.com"), "a***@b.com");
+});
+
+test("A35 original: \"journal_checksum\" en los montajes no cuenta como root", () => {
+  const r = evaluate(a35Original, new Date("2026-12-09T17:40:00-03:00"));
+  assert.ok(a35Original.rootMounts.includes("journal_checksum"), "el fixture trae el caso real");
+  assert.ok(ids(r, "green").includes("root"));
+  assert.ok(ids(r, "green").includes("bootloader"));
+  assert.ok(ids(r, "green").includes("knox"));
+  assert.ok(!ids(r, "red").includes("root"));
+});
+
+test("Montajes de Magisk o KernelSU sí cuentan como root", () => {
+  for (const line of ["magisk /debug_ramdisk/.magisk/mirror tmpfs rw 0 0", "KSU /system/bin overlay rw 0 0"]) {
+    const r = evaluate({ ...a35Original, rootMounts: line }, NOW);
+    assert.ok(ids(r, "red").includes("root"), line);
+  }
 });

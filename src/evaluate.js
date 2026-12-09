@@ -210,7 +210,11 @@ export function evaluate(raw, now = new Date()) {
 
   // ---------- Root ----------
   const suPaths = (raw.su || "").split("\n").map((s) => s.trim()).filter(Boolean);
-  const mounts = (raw.rootMounts || "").trim();
+  // Se vuelve a filtrar por palabra completa: versiones anteriores del comando
+  // traían líneas con "journal_checksum" (contiene "ksu") y daban root falso.
+  const mounts = (raw.rootMounts || "").split("\n")
+    .filter((l) => /(^|[^a-z0-9])(magisk|kernelsu|ksu|apatch)([^a-z0-9]|$)/i.test(l))
+    .join("\n").trim();
   const allPkgs = new Set((raw.allApps || "").split("\n").map((l) => l.replace(/^package:/, "").trim()).filter(Boolean));
   const rootApps = [...allPkgs].filter((pk) => ROOT_PACKAGES[pk]).map((pk) => ROOT_PACKAGES[pk]);
   const rootProcs = (raw.rootProcs || "").split("\n")
