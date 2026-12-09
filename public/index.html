@@ -68,6 +68,18 @@
   .finding h3 { margin: 0 0 2px; font-size: 1.05rem; }
   .finding p { margin: 4px 0 0; color: var(--muted); }
   .finding .action { color: var(--text); }
+  .meter { margin: 12px 0 4px; max-width: 420px; }
+  .meter-track { position: relative; height: 12px; margin-top: 26px; background: var(--line); border-radius: 99px; }
+  .meter-replace { position: absolute; left: 0; top: 0; bottom: 0; background: var(--yellow-bg); border: 1px dashed var(--yellow); border-radius: 99px 0 0 99px; box-sizing: border-box; }
+  .meter-normal { position: absolute; top: 0; bottom: 0; background: var(--green-bg); border: 1px solid var(--green); border-radius: 0 99px 99px 0; box-sizing: border-box; }
+  .meter-mark { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; background: var(--text); border-radius: 2px; }
+  .meter-mark span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 2px; font-weight: 700; font-size: .9rem; color: var(--text); white-space: nowrap; }
+  .meter-scale { position: relative; display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); margin-top: 6px; }
+  .meter-scale span:nth-child(2) { position: absolute; left: 50%; transform: translateX(-50%); }
+  .meter-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+  .meter-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .sw-normal { background: var(--green-bg); border: 1px solid var(--green); }
+  .sw-replace { background: var(--yellow-bg); border: 1px dashed var(--yellow); }
   .badge { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .9rem; margin-top: 1px; }
   .finding-red .badge { background: var(--red-bg); color: var(--red); }
   .finding-yellow .badge { background: var(--yellow-bg); color: var(--yellow); }
