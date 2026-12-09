@@ -394,10 +394,28 @@ export function evaluate(raw, now = new Date()) {
   if (patch && /^\d{4}-\d{2}-\d{2}$/.test(patch)) {
     const d = new Date(patch + "T12:00:00");
     const months = monthsBetween(d, now);
-    const t = `Último parche de seguridad: ${fmtDate(d)} (hace ${months} ${months === 1 ? "mes" : "meses"}).`;
-    if (months > 12) add("red", "patch", "Seguridad muy desactualizada", `${t} Tiene fallas conocidas que se pueden aprovechar.`, "Buscá actualizaciones en Ajustes > Actualización de software. Si no hay, el modelo ya no tiene soporte.");
-    else if (months > 4) add("yellow", "patch", "Seguridad algo desactualizada", t, "Actualizalo apenas lo tengas.");
-    else add("green", "patch", "Parches de seguridad al día", t);
+    // El actualizador de Samsung (y otros) avisa al sistema cuando hay una actualización esperando.
+    const pend = (raw.devicePolicy || "").match(/Pending System Update:\s*SystemUpdateInfo\s*\(receivedTime\s*=\s*(\d{12,})/);
+    const pendingSince = pend ? new Date(Number(pend[1])) : null;
+    const modified = findings.some((f) => f.level === "red" && ["root", "tool", "hidden", "bootloader", "rom"].includes(f.id));
+
+    let t = `Parche de seguridad instalado: ${fmtDate(d)} (hace ${months} ${months === 1 ? "mes" : "meses"}).`;
+    if (pendingSince) t += ` El celular tiene una actualización esperando para instalarse desde el ${fmtDate(pendingSince)}.`;
+    if (months > 12) t += " Tiene fallas de seguridad conocidas que se pueden aprovechar.";
+
+    const howTo = "Entrá a Ajustes > Actualización de software > Descargar e instalar";
+    let action;
+    if (modified) {
+      action = "Con el sistema modificado las actualizaciones oficiales no se instalan: primero hay que reinstalarle el sistema original.";
+    } else if (pendingSince) {
+      action = "Instalala desde Ajustes > Actualización de software > Descargar e instalar. Si se instala sin problemas, es una buena señal de que el sistema es original.";
+    } else if (months > 4) {
+      action = `${howTo} para ver si hay una disponible. Puede que simplemente no lo hayan actualizado. Si dice que está al día, el modelo puede haber dejado de recibir parches.`;
+    }
+
+    if (months > 12) add("red", "patch", "Seguridad muy desactualizada", t, action);
+    else if (months > 4) add("yellow", "patch", pendingSince ? "Tiene una actualización de seguridad sin instalar" : "Seguridad algo desactualizada", t, action);
+    else add("green", "patch", "Parches de seguridad al día", t, pendingSince ? action : undefined);
   }
 
   // ---------- Batería ----------
