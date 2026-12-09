@@ -11,8 +11,8 @@ const ids = (r, level) => r.findings.filter((f) => f.level === level).map((f) =>
 test("A35 rooteado: veredicto rojo con los hallazgos esperados", () => {
   const r = evaluate(a35, NOW);
   assert.equal(r.verdict, "red");
-  assert.deepEqual(ids(r, "red"), ["bootloader", "kg", "patch", "pattern", "root"]);
-  assert.deepEqual(ids(r, "yellow"), ["knox"]);
+  assert.deepEqual(ids(r, "red"), ["bootloader", "kg", "pattern", "root"]);
+  assert.deepEqual(ids(r, "yellow"), ["knox", "patch"]);
   assert.ok(ids(r, "green").includes("accounts"));
   assert.ok(ids(r, "green").includes("sideload"), "el stub preinstalado de Facebook no cuenta como fuera de tienda");
   assert.equal(r.device.model, "SM-A356E");
@@ -39,8 +39,8 @@ test("Cuenta ajena, admin raro, accesibilidad, proxy y app fuera de tienda", () 
     httpProxy: "10.0.0.5:8080\n",
     thirdPartyApps: "package:/data/app/~~x==/com.espia.app-y==/base.apk=com.espia.app  installer=com.google.android.packageinstaller\n",
   }, NOW);
-  const red = ids(r, "red");
-  for (const id of ["accounts", "a11y", "proxy"]) assert.ok(red.includes(id), id);
+  const yellow = ids(r, "yellow");
+  for (const id of ["accounts", "a11y", "proxy"]) assert.ok(yellow.includes(id), id);
   assert.ok(ids(r, "yellow").includes("admins"));
   assert.ok(ids(r, "yellow").includes("sideload"));
   assert.match(r.findings.find((f) => f.id === "accounts").detail, /ju\*\*\*@gmail\.com/);
@@ -112,6 +112,46 @@ test("Parche: sin actualización pendiente sugiere buscarla, y si está modifica
   assert.equal(f.title, "Seguridad algo desactualizada");
   assert.match(f.action, /ver si hay una disponible/);
   const g = evaluate(a35, NOW).findings.find((x) => x.id === "patch");
-  assert.equal(g.level, "red");
+  assert.equal(g.level, "yellow");
   assert.match(g.action, /sistema modificado/);
+});
+
+test("Semáforo: A35 original con cuenta, parche viejo y batería normal da amarillo, no rojo", () => {
+  const r = evaluate(a35Original, new Date("2026-12-09T17:40:00-03:00"));
+  assert.equal(r.verdict, "yellow");
+  assert.deepEqual(ids(r, "red"), []);
+  assert.deepEqual(ids(r, "yellow"), ["accounts", "patch"]);
+});
+
+const conBateria = (asoc, cycles, firstUse) => ({
+  ...a35Original,
+  battery: `  health: 2\n  mSavedBatteryAsoc: [${asoc}]\n  mSavedBatteryUsage: [${cycles * 100}]\n  battery FirstUseDate: [${firstUse}]\n`,
+});
+const bateria = (raw) => evaluate(raw, new Date("2026-12-09T17:40:00-03:00")).findings.find((f) => f.id === "battery");
+
+test("Batería: se compara con lo normal para su edad", () => {
+  const normal = bateria(a35Original);
+  assert.equal(normal.level, "green");
+  assert.equal(normal.title, "Batería normal para su edad");
+  assert.match(normal.detail, /89% .*2 años de uso.*447 ciclos.*lo normal es 86% o más/);
+  assert.deepEqual(normal.meter, { value: 89, expected: 86, replaceBelow: 80 });
+
+  const gastadaParaSuEdad = bateria(conBateria(84, 300, "20251201"));
+  assert.equal(gastadaParaSuEdad.level, "yellow");
+  assert.equal(gastadaParaSuEdad.title, "Batería más gastada de lo normal para su edad");
+});
+
+test("Batería: debajo de 80% es amarillo aunque sea normal para su edad", () => {
+  const vieja = bateria(conBateria(75, 900, "20221201"));
+  assert.equal(vieja.level, "yellow");
+  assert.equal(vieja.title, "Conviene cambiar la batería");
+  assert.match(vieja.detail, /Es normal para su edad, pero ya rinde bastante menos/);
+  assert.match(vieja.action, /precio/);
+});
+
+test("Batería: sin fecha de primer uso no compara por edad", () => {
+  const sinFecha = bateria({ ...a35Original, battery: "  health: 2\n  mSavedBatteryAsoc: [92]\n" });
+  assert.equal(sinFecha.level, "green");
+  assert.equal(sinFecha.title, "Batería en buen estado");
+  assert.equal(sinFecha.meter.expected, null);
 });

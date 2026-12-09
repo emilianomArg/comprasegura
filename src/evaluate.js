@@ -162,6 +162,10 @@ function parseBattery(text = "") {
     level: num(/^\s*level:\s*(\d+)/m),
     asoc: num(/mSavedBatteryAsoc:\s*\[(\d+)\]/),
     usage: num(/mSavedBatteryUsage:\s*\[(\d+)\]/),
+    firstUse: (() => {
+      const m = text.match(/FirstUseDate:\s*\[(\d{4})(\d{2})(\d{2})\]/);
+      return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T12:00:00`) : null;
+    })(),
   };
 }
 
@@ -183,7 +187,7 @@ function parseResets(historyText = "", settingsInstall = "") {
 export function evaluate(raw, now = new Date()) {
   const p = parseProps(raw.props);
   const findings = [];
-  const add = (level, id, title, detail, action) => findings.push({ level, id, title, detail, action });
+  const add = (level, id, title, detail, action, meter) => findings.push({ level, id, title, detail, action, ...(meter && { meter }) });
   const isSamsung = /samsung/i.test(p["ro.product.manufacturer"] || p["ro.product.brand"] || "");
 
   // ---------- Integridad del sistema ----------
@@ -308,9 +312,9 @@ export function evaluate(raw, now = new Date()) {
   const acc = parseAccounts(raw.accounts);
   if (acc.count > 0) {
     const lst = acc.list.map((a) => `${maskEmail(a.name)} (${a.type})`).join(", ");
-    add("red", "accounts", `Tiene ${acc.count} cuenta(s) cargada(s)`,
+    add("yellow", "accounts", `Tiene ${acc.count} cuenta(s) cargada(s)`,
       `${lst || "Cuentas sin detalle"}. Si alguna es del dueño anterior, esa persona puede ubicar, bloquear o borrar el celular a distancia, y después de una restauración te va a pedir su contraseña.`,
-      "Si alguna no es tuya, que el vendedor la quite delante tuyo antes de pagar.");
+      "Si alguna no es tuya, que el vendedor la quite delante tuyo antes de pagar (Ajustes > Cuentas y copia de seguridad) o que restaure el celular de fábrica.");
   } else if (raw.accounts) {
     add("green", "accounts", "No hay cuentas cargadas", "Nadie puede bloquearlo a distancia con una cuenta del equipo.");
   }
@@ -348,9 +352,9 @@ export function evaluate(raw, now = new Date()) {
   // ---------- Apps peligrosas ----------
   const acc11y = splitComponents(raw.accessibility).filter((c) => !isSystemPkg(pkgOf(c)));
   if (acc11y.length) {
-    add("red", "a11y", "Apps que pueden ver y controlar la pantalla",
+    add("yellow", "a11y", "Apps que pueden ver y controlar la pantalla",
       `${acc11y.map(pkgOf).join(", ")} tiene(n) el servicio de accesibilidad activado: pueden leer todo lo que aparece en pantalla y tocar por vos. Así funcionan las apps espía.`,
-      "Si no las instalaste vos, desactivalas en Ajustes > Accesibilidad y desinstalalas.");
+      "Que el vendedor restaure el celular de fábrica delante tuyo antes de pagar: así se borran. Si ya es tuyo y no las instalaste vos, desactivalas en Ajustes > Accesibilidad y desinstalalas.");
   } else {
     add("green", "a11y", "Sin apps que controlen la pantalla", "No hay servicios de accesibilidad de terceros activos.");
   }
@@ -380,7 +384,7 @@ export function evaluate(raw, now = new Date()) {
   // ---------- Red ----------
   const proxy = (raw.httpProxy || "").trim();
   if (proxy && proxy !== "null" && proxy !== ":0") {
-    add("red", "proxy", "Tiene un proxy configurado",
+    add("yellow", "proxy", "Tiene un proxy configurado",
       `Todo el tráfico web pasa por ${proxy}, que podría espiarlo.`,
       "Quitalo desde la configuración de la red Wi-Fi o restaurá los ajustes de red.");
   }
@@ -413,7 +417,7 @@ export function evaluate(raw, now = new Date()) {
       action = `${howTo} para ver si hay una disponible. Puede que simplemente no lo hayan actualizado. Si dice que está al día, el modelo puede haber dejado de recibir parches.`;
     }
 
-    if (months > 12) add("red", "patch", "Seguridad muy desactualizada", t, action);
+    if (months > 12) add("yellow", "patch", "Seguridad muy desactualizada", t, action);
     else if (months > 4) add("yellow", "patch", pendingSince ? "Tiene una actualización de seguridad sin instalar" : "Seguridad algo desactualizada", t, action);
     else add("green", "patch", "Parches de seguridad al día", t, pendingSince ? action : undefined);
   }
@@ -423,11 +427,31 @@ export function evaluate(raw, now = new Date()) {
   if (bat.health !== null && bat.health !== 2) {
     add("red", "battery", "La batería informa un problema", `Estado reportado: código ${bat.health} (debería ser "bueno").`, "Probablemente haya que cambiarla.");
   } else if (bat.asoc !== null) {
+    // Con la fecha de primer uso se compara contra lo normal para su edad: se
+    // toma como esperable perder hasta ~7 puntos por año. Debajo de 80 conviene
+    // cambiarla aunque sea normal para su edad.
     const cycles = bat.usage !== null ? Math.round(bat.usage / 100) : null;
-    const t = `Capacidad: ${bat.asoc}% de la original${cycles !== null ? `, unos ${cycles} ciclos de carga` : ""}.`;
-    if (bat.asoc < 80) add("red", "battery", "Batería gastada", t, "Va a durar bastante menos que una nueva: tenelo en cuenta en el precio.");
-    else if (bat.asoc < 90) add("yellow", "battery", "Batería con desgaste", t);
-    else add("green", "battery", "Batería en buen estado", t);
+    const months = bat.firstUse && bat.firstUse <= now ? monthsBetween(bat.firstUse, now) : null;
+    const age = months === null ? null
+      : months < 12 ? `${Math.max(months, 1)} ${months === 1 ? "mes" : "meses"}`
+      : `${Math.round(months / 12)} ${Math.round(months / 12) === 1 ? "año" : "años"}`;
+    const expected = months === null ? null : Math.max(60, Math.round(100 - 7 * months / 12));
+    const meter = { value: bat.asoc, expected, replaceBelow: 80 };
+    const use = [age && `después de ${age} de uso`, cycles !== null && `unos ${cycles} ciclos de carga`].filter(Boolean).join(" y ");
+    const t = `Tiene ${bat.asoc}% de la capacidad que tenía nueva${use ? `, ${use}` : ""}.`;
+    const norm = expected !== null ? ` Para ${age}, lo normal es ${expected}% o más.` : "";
+    const price = "Va a durar bastante menos que una nueva: tenelo en cuenta en el precio. El cambio en un service oficial se hace en el día.";
+    if (bat.asoc < 80) {
+      add("yellow", "battery", "Conviene cambiar la batería",
+        `${t}${norm}${expected !== null && bat.asoc >= expected ? " Es normal para su edad, pero ya rinde bastante menos." : ""}`, price, meter);
+    } else if (expected !== null && bat.asoc < expected) {
+      add("yellow", "battery", "Batería más gastada de lo normal para su edad", `${t}${norm}`,
+        "Puede que se haya usado mucho o cargado con calor. Tenelo en cuenta en el precio.", meter);
+    } else if (expected !== null) {
+      add("green", "battery", "Batería normal para su edad", `${t}${norm}`, undefined, meter);
+    } else {
+      add("green", "battery", "Batería en buen estado", t, undefined, meter);
+    }
   } else if (bat.health === 2) {
     add("green", "battery", "Batería sin problemas reportados", "Este modelo no informa el porcentaje de capacidad.");
   }
