@@ -95,3 +95,23 @@ test("Montajes de Magisk o KernelSU sí cuentan como root", () => {
     assert.ok(ids(r, "red").includes("root"), line);
   }
 });
+
+test("Parche: muestra la fecha y avisa si hay una actualización esperando", () => {
+  const r = evaluate(a35Original, new Date("2026-12-09T17:40:00-03:00"));
+  const f = r.findings.find((x) => x.id === "patch");
+  assert.equal(f.level, "yellow");
+  assert.equal(f.title, "Tiene una actualización de seguridad sin instalar");
+  assert.match(f.detail, /Parche de seguridad instalado: 5 de abril de 2026 \(hace 8 meses\)/);
+  assert.match(f.detail, /actualización esperando para instalarse desde el 9 de diciembre de 2026/);
+  assert.match(f.action, /Actualización de software/);
+});
+
+test("Parche: sin actualización pendiente sugiere buscarla, y si está modificado explica que no se puede", () => {
+  const sinPendiente = { ...a35Original, devicePolicy: "" };
+  const f = evaluate(sinPendiente, new Date("2026-12-09T17:40:00-03:00")).findings.find((x) => x.id === "patch");
+  assert.equal(f.title, "Seguridad algo desactualizada");
+  assert.match(f.action, /ver si hay una disponible/);
+  const g = evaluate(a35, NOW).findings.find((x) => x.id === "patch");
+  assert.equal(g.level, "red");
+  assert.match(g.action, /sistema modificado/);
+});
