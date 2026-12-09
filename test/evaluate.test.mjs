@@ -155,3 +155,10 @@ test("Batería: sin fecha de primer uso no compara por edad", () => {
   assert.equal(sinFecha.title, "Batería en buen estado");
   assert.equal(sinFecha.meter.expected, null);
 });
+
+test("Estadísticas: solo etiquetas de campaña y eventos de la lista", async () => {
+  const { campaignQuery, EVENTS } = await import("../src/analytics.js");
+  assert.equal(campaignQuery("?demo&utm_source=devsarg&x=1"), "?utm_source=devsarg");
+  assert.equal(campaignQuery("?demo"), "");
+  for (const e of EVENTS) assert.match(e, /^(paso|error|aviso|ver)-[a-z-]+$/, "nombres fijos, sin datos del celular");
+});

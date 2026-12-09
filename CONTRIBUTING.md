@@ -22,7 +22,7 @@
 Al revisar un PR ajeno, prestá especial atención a:
 
 - comandos nuevos en `src/commands.js`: tienen que ser **solo de lectura**;
-- cualquier envío de datos fuera del navegador (`fetch`, imágenes o scripts de otros sitios): la herramienta no manda nada a ningún lado;
+- cualquier envío de datos fuera del navegador (`fetch`, imágenes o scripts de otros sitios): lo único que sale son las estadísticas anónimas de `src/analytics.js`, con una lista fija de eventos y **nunca** datos del celular revisado. Un cambio ahí se revisa con especial cuidado;
 - dependencias nuevas en `package.json`.
 
 Para sumarte como colaborador, participá con algunos PR y pedilo en un issue.

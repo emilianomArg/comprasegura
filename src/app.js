@@ -1,6 +1,7 @@
 import { connectPhone, webUsbSupported, usbBlockedByPolicy, ConnectError } from "./adb-web.js";
 import { collect } from "./commands.js";
 import { evaluate } from "./evaluate.js";
+import { countVisit, countEvent } from "./analytics.js";
 import demoRaw from "../test/fixtures/a35-rooteado.json";
 
 const $ = (sel) => document.querySelector(sel);
@@ -15,6 +16,8 @@ const STATUS_TEXT = {
   nodialog: "¿No aparece el aviso? Si el celular estaba bloqueado cuando lo conectaste, el aviso puede quedar trabado y no vuelve a salir. Para destrabarlo: en el celular, <b>apagá y volvé a prender «Depuración USB»</b> en Opciones de desarrollador. Después, con la pantalla <b>desbloqueada</b>, desenchufá, volvé a enchufar y tocá «Conectar y analizar» otra vez.",
   ready: "Conectado. Analizando…",
 };
+// Pasos que se cuentan en las estadísticas anónimas (ver analytics.js).
+const STATUS_EVENT = { authorizing: "paso-autorizar", noresponse: "aviso-no-responde", nodialog: "aviso-permiso-trabado" };
 const STATUS_KIND = { authorizing: "action", noresponse: "error", nodialog: "error" };
 
 const logDetails = (log) => (log && log.length ? `<details><summary>Detalle técnico</summary><code>${esc(log.join("\n"))}</code></details>` : "");
@@ -62,12 +65,20 @@ async function analyze() {
   $("#analyze").disabled = true;
   $("#results").hidden = true;
   try {
-    session = await connectPhone((s, log) => setStatus(STATUS_TEXT[s] + (STATUS_KIND[s] === "error" ? logDetails(log) : ""), STATUS_KIND[s] || "info"));
+    countEvent("paso-conectar");
+    session = await connectPhone((s, log) => {
+      const ev = STATUS_EVENT[s];
+      if (ev) countEvent(ev);
+      setStatus(STATUS_TEXT[s] + (STATUS_KIND[s] === "error" ? logDetails(log) : ""), STATUS_KIND[s] || "info");
+    });
+    countEvent("paso-conectado");
     const raw = await collect(session.run, (i, total) => setProgress(i, total));
     showResults(evaluate(raw), false);
+    countEvent("paso-analisis-terminado");
     setStatus("");
   } catch (err) {
     const code = err instanceof ConnectError ? err.code : "usb";
+    countEvent(`error-${code}`);
     setStatus(`${ERROR_TEXT[code] || ERROR_TEXT.usb}<details><summary>Detalle técnico</summary><code>${esc(err.message)}</code></details>`, "error");
     setProgress(1, 1);
   } finally {
@@ -167,11 +178,14 @@ function init() {
   if (!webUsbSupported()) {
     $("#analyze").disabled = true;
     setStatus(ERROR_TEXT.unsupported, "error");
+    countEvent("error-unsupported");
   } else if (usbBlockedByPolicy()) {
     $("#analyze").disabled = true;
     setStatus(ERROR_TEXT.policy, "error");
+    countEvent("error-policy");
   }
   $("#analyze").addEventListener("click", analyze);
+  $("#demo").addEventListener("click", () => countEvent("ver-ejemplo"));
   $("#demo").addEventListener("click", () => showResults(evaluate(demoRaw, new Date("2026-12-04T17:40:00-03:00")), true));
   $("#copy").addEventListener("click", copyReport);
   $("#again").addEventListener("click", () => {
@@ -179,6 +193,7 @@ function init() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
   if (new URLSearchParams(location.search).has("demo")) $("#demo").click();
+  countVisit();
 }
 
 init();
